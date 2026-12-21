@@ -230,6 +230,66 @@ not a task
                     |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
                     |> TaskList.taskTitles
                     |> Expect.equal [ "foo", "bar", "baz" ]
+        , test "parses indented tasks whose parent is not a task" <|
+            \() ->
+                """- [ ] foo
+- a plain list item
+  - [ ] bar
+  - [x] baz
+- another plain item
+    * [ ] qux
+"""
+                    |> basicMarkdown ""
+                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.taskTitles
+                    |> Expect.equal [ "foo", "bar", "baz", "qux" ]
+        , test "parses tasks indented under a plain list item with their own subtasks and notes" <|
+            \() ->
+                """- a plain list item
+  - [ ] bar
+    - [ ] bar subtask
+    some bar notes
+  - [ ] baz
+"""
+                    |> basicMarkdown ""
+                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.topLevelTasks
+                    |> List.map (\t -> ( TaskItem.title t, List.map TaskItem.title (TaskItem.descendantTasks t), TaskItem.notes t ))
+                    |> Expect.equal
+                        [ ( "bar", [ "bar subtask" ], "some bar notes" )
+                        , ( "baz", [], "" )
+                        ]
+        , test "parses tasks indented with tabs under a plain list item" <|
+            \() ->
+                "- a plain list item\n\t- [ ] bar\n\t\t- [ ] bar subtask\n\t- [ ] baz\n"
+                    |> basicMarkdown ""
+                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.topLevelTasks
+                    |> List.map (\t -> ( TaskItem.title t, List.map TaskItem.title (TaskItem.descendantTasks t) ))
+                    |> Expect.equal
+                        [ ( "bar", [ "bar subtask" ] )
+                        , ( "baz", [] )
+                        ]
+        , test "gives indented tasks the line number of the line they are on" <|
+            \() ->
+                """- a plain list item
+  - [ ] bar
+"""
+                    |> basicMarkdown ""
+                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.topLevelTasks
+                    |> List.map TaskItem.lineNumber
+                    |> Expect.equal [ 2 ]
+        , test "keeps the indentation in the originalLine of indented tasks" <|
+            \() ->
+                """- a plain list item
+  - [ ] bar
+"""
+                    |> basicMarkdown ""
+                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.topLevelTasks
+                    |> List.map TaskItem.originalLine
+                    |> Expect.equal [ "  - [ ] bar" ]
         , test "parses tasks when the first line of the file is blank" <|
             \() ->
                 """

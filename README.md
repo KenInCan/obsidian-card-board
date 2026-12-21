@@ -48,7 +48,9 @@ Any task in your vault can appear as a card in a column on a board.  In order to
 do this, it must:
 
 - Be in a markdown file.
-- Not be indented - it must be at the start of the line.
+- Not be indented under another task (if it is, it will appear as a subtask of
+  that task instead).  Tasks indented under a plain list item or other text are
+  treated as cards in their own right.
 - Use one of the commonmark supported unordered list formats:
   - `- [ ] Task title`
   - `* [ ] Task title`

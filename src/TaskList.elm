@@ -27,8 +27,8 @@ import DataviewTaskCompletion exposing (DataviewTaskCompletion)
 import Dict exposing (Dict)
 import List.Extra as LE
 import MarkdownFile exposing (MarkdownFile)
-import Parser as P exposing (Parser)
-import ParserHelper exposing (anyLineParser)
+import Parser as P exposing ((|.), (|=), Parser)
+import ParserHelper exposing (anyLineParser, isSpaceOrTab)
 import TagList exposing (TagList)
 import TaskItem exposing (TaskItem)
 import TsJson.Decode as TsDecode
@@ -232,7 +232,14 @@ taskItemsHelp : DataviewTaskCompletion -> String -> Maybe String -> TagList -> I
 taskItemsHelp dataviewTaskCompletion filePath fileDate frontMatterTags bodyOffset revTaskItems =
     P.oneOf
         [ P.backtrackable
-            (TaskItem.parser dataviewTaskCompletion filePath fileDate frontMatterTags bodyOffset
+            (P.succeed identity
+                |. P.chompWhile isSpaceOrTab
+                |= P.getCol
+                |> P.andThen
+                    (\column ->
+                        P.withIndent column
+                            (TaskItem.parser dataviewTaskCompletion filePath fileDate frontMatterTags bodyOffset)
+                    )
                 |> P.map (\taskItem -> P.Loop (taskItem :: revTaskItems))
             )
         , anyLineParser
