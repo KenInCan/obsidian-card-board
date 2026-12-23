@@ -27,13 +27,15 @@ npm run dev             # run dev build
 - is the example generation up to date?
 - are the example configs up to date?
 - test in real vault
-- merge and tag the release
-- release new version
-  - main.js
-  - manifest.json (the version in here is what is displayed as the current plugin version
-                   in obsidian)
-  - style.css
-  - release notes
+- merge and tag the release: push a tag named after the version in manifest.json
+  (e.g. `git tag 0.8.0 && git push origin 0.8.0`)
+  - the `Release` GitHub Action builds the plugin and attaches these to the
+    release for the tag (creating a draft release if there isn't one yet):
+    - main.js
+    - manifest.json (the version in here is what is displayed as the current plugin version
+                     in obsidian)
+    - styles.css
+- write the release notes and publish the release
 - bump version: manifest.json, package.json
 
 ## Run tests

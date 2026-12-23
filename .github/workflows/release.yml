@@ -1,0 +1,59 @@
+name: Release
+
+# Push a tag named after the version in manifest.json (e.g. `0.8.0`) to build
+# the plugin and attach main.js, manifest.json and styles.css to the release
+# for that tag. If the release does not exist yet, a draft is created so the
+# release notes can be written before publishing it.
+on:
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check the tag matches the manifest version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./manifest.json').version")
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "::error::Tag $TAG does not match manifest.json version $version"
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: Generate TypeScript definitions
+        run: |
+          npm run generate
+          npm run generate-worker
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Attach files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          files="main.js manifest.json styles.css"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" $files --clobber
+          else
+            gh release create "$TAG" $files --draft --title "$TAG" --generate-notes
+          fi
