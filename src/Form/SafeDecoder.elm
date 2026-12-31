@@ -10,7 +10,7 @@ module Form.SafeDecoder exposing
     , lift
     , listOf
     , map
-    , map14
+    , map15
     , map2
     , map7
     , minBound
@@ -147,8 +147,8 @@ map7 f d1 d2 d3 d4 d5 d6 d7 =
         |> field d7
 
 
-map14 :
-    (a -> b -> c -> d -> e -> f -> g -> h -> i -> j -> k -> l -> m -> n -> value)
+map15 :
+    (a -> b -> c -> d -> e -> f -> g -> h -> i -> j -> k -> l -> m -> n -> o -> value)
     -> Decoder input a
     -> Decoder input b
     -> Decoder input c
@@ -163,8 +163,9 @@ map14 :
     -> Decoder input l
     -> Decoder input m
     -> Decoder input n
+    -> Decoder input o
     -> Decoder input value
-map14 f d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 d14 =
+map15 f d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 d14 d15 =
     top f
         |> field d1
         |> field d2
@@ -180,6 +181,7 @@ map14 f d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 d14 =
         |> field d12
         |> field d13
         |> field d14
+        |> field d15
 
 
 

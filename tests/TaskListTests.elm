@@ -123,7 +123,7 @@ filter =
             \() ->
                 ""
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.filter (always True)
                     |> TaskList.taskTitles
                     |> Expect.equal []
@@ -135,7 +135,7 @@ filter =
 - [X] boo
 """
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.filter TaskItem.hasTags
                     |> TaskList.taskTitles
                     |> Expect.equal [ "bar", "baz" ]
@@ -166,13 +166,13 @@ fromMarkdown =
             \() ->
                 ""
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> Expect.equal TaskList.empty
         , test "parses a single incomplete TaskList item" <|
             \() ->
                 "- [ ] foo"
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.taskTitles
                     |> Expect.equal [ "foo" ]
         , test "parses a contiguous block of TaskList items" <|
@@ -182,7 +182,7 @@ fromMarkdown =
 - [X] baz
 """
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.taskTitles
                     |> Expect.equal [ "foo", "bar", "baz" ]
         , test "parses non contiguous TaskList items" <|
@@ -196,7 +196,7 @@ fromMarkdown =
 
 """
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.taskTitles
                     |> Expect.equal [ "foo", "bar", "baz" ]
         , test "parses TaskList items with non-tasks interspersed" <|
@@ -211,7 +211,7 @@ not a task
 
 """
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.taskTitles
                     |> Expect.equal [ "foo", "bar", "baz" ]
         , test "ignores indented tasks" <|
@@ -227,7 +227,7 @@ not a task
 
 """
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.taskTitles
                     |> Expect.equal [ "foo", "bar", "baz" ]
         , test "parses indented tasks whose parent is not a task" <|
@@ -240,7 +240,7 @@ not a task
     * [ ] qux
 """
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.taskTitles
                     |> Expect.equal [ "foo", "bar", "baz", "qux" ]
         , test "parses tasks indented under a plain list item with their own subtasks and notes" <|
@@ -252,7 +252,7 @@ not a task
   - [ ] baz
 """
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.topLevelTasks
                     |> List.map (\t -> ( TaskItem.title t, List.map TaskItem.title (TaskItem.descendantTasks t), TaskItem.notes t ))
                     |> Expect.equal
@@ -263,7 +263,7 @@ not a task
             \() ->
                 "- a plain list item\n\t- [ ] bar\n\t\t- [ ] bar subtask\n\t- [ ] baz\n"
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.topLevelTasks
                     |> List.map (\t -> ( TaskItem.title t, List.map TaskItem.title (TaskItem.descendantTasks t) ))
                     |> Expect.equal
@@ -276,7 +276,7 @@ not a task
   - [ ] bar
 """
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.topLevelTasks
                     |> List.map TaskItem.lineNumber
                     |> Expect.equal [ 2 ]
@@ -286,10 +286,29 @@ not a task
   - [ ] bar
 """
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.topLevelTasks
                     |> List.map TaskItem.originalLine
                     |> Expect.equal [ "  - [ ] bar" ]
+        , test "ignores tasks indented under anything but a task when not including indented tasks" <|
+            \() ->
+                """- [ ] foo
+  - [ ] foo subtask
+- a plain list item
+  - [ ] bar
+\t- [ ] tabbed bar
+some text
+  - [ ] baz
+- [ ] qux
+"""
+                    |> basicMarkdown ""
+                    |> TaskList.fromMarkdown False DataviewTaskCompletion.NoCompletion
+                    |> TaskList.topLevelTasks
+                    |> List.map (\t -> ( TaskItem.title t, List.map TaskItem.title (TaskItem.descendantTasks t), TaskItem.lineNumber t ))
+                    |> Expect.equal
+                        [ ( "foo", [ "foo subtask" ], 1 )
+                        , ( "qux", [], 8 )
+                        ]
         , test "parses tasks when the first line of the file is blank" <|
             \() ->
                 """
@@ -298,7 +317,7 @@ not a task
 - [X] baz
 """
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.taskTitles
                     |> Expect.equal [ "foo", "bar", "baz" ]
         , test "parses tasks ignoring any that don't have a title" <|
@@ -310,21 +329,21 @@ not a task
 - [X] baz
 """
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.taskTitles
                     |> Expect.equal [ "foo", "bar", "baz" ]
         , test "parses tasks when the last line is a task and has NO line ending" <|
             \() ->
                 "- [ ] foo\n- [x] bar"
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.taskTitles
                     |> Expect.equal [ "foo", "bar" ]
         , test "parses tasks when the last line is a non-task and has a line ending" <|
             \() ->
                 "- [ ] foo\n- [x] bar\n\n## Log\n"
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.taskTitles
                     |> Expect.equal [ "foo", "bar" ]
         , test "parses ids consiting of the filePath and line number" <|
@@ -338,7 +357,7 @@ not a task
 
 """
                     |> basicMarkdown "file_a"
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.taskIds
                     |> Expect.equal [ "4275677999:1", "4275677999:4", "4275677999:6" ]
         , test "adds frontmatter tags to all the tasks" <|
@@ -348,7 +367,7 @@ not a task
 """
                     |> basicMarkdown "file_a"
                     |> (\md -> { md | frontMatterTags = TagList.fromList [ "fm_tag1", "fm_tag2" ] })
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.toList
                     |> List.map TaskItem.tags
                     |> Expect.equal
@@ -361,7 +380,26 @@ not a task
 markdownDiffs : Test
 markdownDiffs =
     describe "markdownDiffs"
-        [ test "returns an empty diff if both the original an updated files are empty" <|
+        [ test "removes and restores just the indented tasks when including them is turned off and on" <|
+            \() ->
+                let
+                    markdown : MarkdownFile
+                    markdown =
+                        basicMarkdown "" "- [ ] foo\n- plain\n  - [ ] bar\n"
+
+                    parse : Bool -> TaskList
+                    parse includeIndentedTasks =
+                        TaskList.fromMarkdown includeIndentedTasks DataviewTaskCompletion.NoCompletion markdown
+
+                    titles : TaskList.TaskListDiff -> ( List String, List String )
+                    titles diff =
+                        ( List.map TaskItem.title diff.toAdd, List.map TaskItem.title diff.toDelete )
+                in
+                ( parse True |> TaskList.markdownDiffs False DataviewTaskCompletion.NoCompletion markdown |> titles
+                , parse False |> TaskList.markdownDiffs True DataviewTaskCompletion.NoCompletion markdown |> titles
+                )
+                    |> Expect.equal ( ( [], [ "bar" ] ), ( [ "bar" ], [] ) )
+        , test "returns an empty diff if both the original an updated files are empty" <|
             \() ->
                 let
                     updatedMarkdown : MarkdownFile
@@ -370,8 +408,8 @@ markdownDiffs =
                 in
                 ""
                     |> basicMarkdown "a"
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
-                    |> TaskList.markdownDiffs DataviewTaskCompletion.NoCompletion updatedMarkdown
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
+                    |> TaskList.markdownDiffs True DataviewTaskCompletion.NoCompletion updatedMarkdown
                     |> Expect.equal { toAdd = [], toDelete = [] }
         , test "returns an empty diff if both the original an updated files are the same" <|
             \() ->
@@ -382,8 +420,8 @@ markdownDiffs =
                 in
                 "- [ ] foo"
                     |> basicMarkdown "a"
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
-                    |> TaskList.markdownDiffs DataviewTaskCompletion.NoCompletion updatedMarkdown
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
+                    |> TaskList.markdownDiffs True DataviewTaskCompletion.NoCompletion updatedMarkdown
                     |> Expect.equal { toAdd = [], toDelete = [] }
         , test "returns a an empty diff if non-task line is edited" <|
             \() ->
@@ -394,8 +432,8 @@ markdownDiffs =
                 in
                 "# LONGER title\n- [ ] foo"
                     |> basicMarkdown "a"
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
-                    |> TaskList.markdownDiffs DataviewTaskCompletion.NoCompletion updatedMarkdown
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
+                    |> TaskList.markdownDiffs True DataviewTaskCompletion.NoCompletion updatedMarkdown
                     |> Expect.equal { toAdd = [], toDelete = [] }
         , test "returns a task to add if one has been added" <|
             \() ->
@@ -406,8 +444,8 @@ markdownDiffs =
                 in
                 "# title\n- [ ] foo"
                     |> basicMarkdown "a"
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
-                    |> TaskList.markdownDiffs DataviewTaskCompletion.NoCompletion updatedMarkdown
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
+                    |> TaskList.markdownDiffs True DataviewTaskCompletion.NoCompletion updatedMarkdown
                     |> Expect.equal
                         { toAdd = [ taskItemPlus "a" 2 "- [ ] bar" ]
                         , toDelete = []
@@ -421,8 +459,8 @@ markdownDiffs =
                 in
                 "# title\n- [ ] foo\n- [ ] bar"
                     |> basicMarkdown "a"
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
-                    |> TaskList.markdownDiffs DataviewTaskCompletion.NoCompletion updatedMarkdown
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
+                    |> TaskList.markdownDiffs True DataviewTaskCompletion.NoCompletion updatedMarkdown
                     |> Expect.equal
                         { toAdd = []
                         , toDelete = [ taskItemPlus "a" 2 "- [ ] bar" ]
@@ -436,8 +474,8 @@ markdownDiffs =
                 in
                 "# title\n- [ ] foo"
                     |> basicMarkdown "a"
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
-                    |> TaskList.markdownDiffs DataviewTaskCompletion.NoCompletion updatedMarkdown
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
+                    |> TaskList.markdownDiffs True DataviewTaskCompletion.NoCompletion updatedMarkdown
                     |> Expect.equal
                         { toAdd = [ taskItemPlus "a" 1 "- [ ] xxx" ]
                         , toDelete = [ taskItemPlus "a" 1 "- [ ] foo" ]
@@ -451,8 +489,8 @@ markdownDiffs =
                 in
                 "# title\n- [ ] foo\n- [ ] bar"
                     |> basicMarkdown "a"
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
-                    |> TaskList.markdownDiffs DataviewTaskCompletion.NoCompletion updatedMarkdown
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
+                    |> TaskList.markdownDiffs True DataviewTaskCompletion.NoCompletion updatedMarkdown
                     |> Expect.equal
                         { toAdd = [ taskItemPlus "a" 2 "- [ ] bar\n - [ ] baz" ]
                         , toDelete = [ taskItemPlus "a" 2 "- [ ] bar" ]
@@ -466,8 +504,8 @@ markdownDiffs =
                 in
                 "# title\n- [ ] foo\n- [ ] bar\n - [ ] baz"
                     |> basicMarkdown "a"
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
-                    |> TaskList.markdownDiffs DataviewTaskCompletion.NoCompletion updatedMarkdown
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
+                    |> TaskList.markdownDiffs True DataviewTaskCompletion.NoCompletion updatedMarkdown
                     |> Expect.equal
                         { toAdd = [ taskItemPlus "a" 2 "- [ ] bar\n - [ ] bazzer" ]
                         , toDelete = [ taskItemPlus "a" 2 "- [ ] bar\n - [ ] baz" ]
@@ -481,8 +519,8 @@ markdownDiffs =
                 in
                 "# title\n- [ ] foo\n  some notes\n"
                     |> basicMarkdown "a"
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
-                    |> TaskList.markdownDiffs DataviewTaskCompletion.NoCompletion updatedMarkdown
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
+                    |> TaskList.markdownDiffs True DataviewTaskCompletion.NoCompletion updatedMarkdown
                     |> Expect.equal
                         { toAdd = [ taskItemPlus "a" 1 "- [ ] foo" ]
                         , toDelete = [ taskItemPlus "a" 1 "- [ ] foo\n  some notes\n" ]
@@ -497,7 +535,7 @@ map =
             \() ->
                 ""
                     |> basicMarkdown ""
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> TaskList.map identity
                     |> TaskList.taskTitles
                     |> Expect.equal []
@@ -507,7 +545,7 @@ map =
 - [x] bar #tag1
 """
                     |> basicMarkdown "old/path"
-                    |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+                    |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
                     |> (TaskList.map <| TaskItem.updateFilePath "old/path" "new/path")
                     |> TaskList.topLevelTasks
                     |> List.map TaskItem.filePath

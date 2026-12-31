@@ -46,6 +46,7 @@ type alias GlobalSettings =
     , filters : List Filter
     , firstDayOfWeek : FirstDayOfWeek
     , ignoreFileNameDates : Bool
+    , includeIndentedTasks : Bool
     , taskCompletionFormat : TaskCompletionFormat
     , taskCompletionInLocalTime : Bool
     , taskCompletionShowUtcOffset : Bool
@@ -65,6 +66,7 @@ default =
     , filters = []
     , firstDayOfWeek = FromLocale
     , ignoreFileNameDates = False
+    , includeIndentedTasks = True
     , taskCompletionFormat = ObsidianCardBoard
     , taskCompletionInLocalTime = True
     , taskCompletionShowUtcOffset = True
@@ -82,6 +84,7 @@ encoder =
         , TsEncode.required "filters" .filters <| TsEncode.list Filter.encoder
         , TsEncode.required "firstDayOfWeek" .firstDayOfWeek firstDayOfWeekEncoder
         , TsEncode.required "ignoreFileNameDates" .ignoreFileNameDates TsEncode.bool
+        , TsEncode.required "includeIndentedTasks" .includeIndentedTasks TsEncode.bool
         , TsEncode.required "taskCompletionFormat" .taskCompletionFormat taskCompletionFormatEncoder
         , TsEncode.required "taskCompletionInLocalTime" .taskCompletionInLocalTime TsEncode.bool
         , TsEncode.required "taskCompletionShowUtcOffset" .taskCompletionShowUtcOffset TsEncode.bool
@@ -95,6 +98,7 @@ v_0_13_0_decoder =
         |> TsDecode.andMap (TsDecode.field "filters" <| TsDecode.list Filter.decoder)
         |> TsDecode.andMap (TsDecode.field "firstDayOfWeek" firstDayOfWeekDecoder)
         |> TsDecode.andMap (TsDecode.field "ignoreFileNameDates" TsDecode.bool)
+        |> TsDecode.andMap includeIndentedTasksDecoder
         |> TsDecode.andMap (TsDecode.field "taskCompletionFormat" taskCompletionFormatDecoder)
         |> TsDecode.andMap (TsDecode.field "taskCompletionInLocalTime" TsDecode.bool)
         |> TsDecode.andMap (TsDecode.field "taskCompletionShowUtcOffset" TsDecode.bool)
@@ -123,6 +127,7 @@ v_0_12_0_decoder =
         |> TsDecode.andMap (TsDecode.field "filters" <| TsDecode.list Filter.decoder)
         |> TsDecode.andMap (TsDecode.succeed FromLocale)
         |> TsDecode.andMap (TsDecode.field "ignoreFileNameDates" TsDecode.bool)
+        |> TsDecode.andMap (TsDecode.succeed True)
         |> TsDecode.andMap (TsDecode.field "taskCompletionFormat" taskCompletionFormatDecoder)
         |> TsDecode.andMap (TsDecode.field "taskCompletionInLocalTime" TsDecode.bool)
         |> TsDecode.andMap (TsDecode.field "taskCompletionShowUtcOffset" TsDecode.bool)
@@ -135,6 +140,7 @@ v_0_11_0_decoder =
         |> TsDecode.andMap (TsDecode.succeed [])
         |> TsDecode.andMap (TsDecode.succeed FromLocale)
         |> TsDecode.andMap (TsDecode.field "ignoreFileNameDates" TsDecode.bool)
+        |> TsDecode.andMap (TsDecode.succeed True)
         |> TsDecode.andMap (TsDecode.field "taskCompletionFormat" taskCompletionFormatDecoder)
         |> TsDecode.andMap (TsDecode.succeed False)
         |> TsDecode.andMap (TsDecode.succeed False)
@@ -147,6 +153,7 @@ v_0_10_0_decoder =
         |> TsDecode.andMap (TsDecode.succeed [])
         |> TsDecode.andMap (TsDecode.succeed FromLocale)
         |> TsDecode.andMap (TsDecode.field "ignoreFileNameDates" TsDecode.bool)
+        |> TsDecode.andMap (TsDecode.succeed True)
         |> TsDecode.andMap (TsDecode.field "taskCompletionFormat" taskCompletionFormatDecoder)
         |> TsDecode.andMap (TsDecode.succeed False)
         |> TsDecode.andMap (TsDecode.succeed False)
@@ -159,6 +166,7 @@ v_0_9_0_decoder =
         |> TsDecode.andMap (TsDecode.succeed [])
         |> TsDecode.andMap (TsDecode.succeed FromLocale)
         |> TsDecode.andMap (TsDecode.succeed False)
+        |> TsDecode.andMap (TsDecode.succeed True)
         |> TsDecode.andMap (TsDecode.field "taskCompletionFormat" taskCompletionFormatDecoder)
         |> TsDecode.andMap (TsDecode.succeed False)
         |> TsDecode.andMap (TsDecode.succeed False)
@@ -171,6 +179,7 @@ v_0_8_0_decoder =
         |> TsDecode.andMap (TsDecode.succeed [])
         |> TsDecode.andMap (TsDecode.succeed FromLocale)
         |> TsDecode.andMap (TsDecode.succeed False)
+        |> TsDecode.andMap (TsDecode.succeed True)
         |> TsDecode.andMap (TsDecode.field "taskCompletionFormat" taskCompletionFormatDecoder)
         |> TsDecode.andMap (TsDecode.succeed False)
         |> TsDecode.andMap (TsDecode.succeed False)
@@ -183,6 +192,7 @@ v_0_7_0_decoder =
         |> TsDecode.andMap (TsDecode.succeed [])
         |> TsDecode.andMap (TsDecode.succeed FromLocale)
         |> TsDecode.andMap (TsDecode.succeed False)
+        |> TsDecode.andMap (TsDecode.succeed True)
         |> TsDecode.andMap (TsDecode.field "taskCompletionFormat" taskCompletionFormatDecoder)
         |> TsDecode.andMap (TsDecode.succeed False)
         |> TsDecode.andMap (TsDecode.succeed False)
@@ -195,6 +205,7 @@ v_0_6_0_decoder =
         |> TsDecode.andMap (TsDecode.succeed [])
         |> TsDecode.andMap (TsDecode.succeed FromLocale)
         |> TsDecode.andMap (TsDecode.succeed False)
+        |> TsDecode.andMap (TsDecode.succeed True)
         |> TsDecode.andMap (TsDecode.field "taskCompletionFormat" taskCompletionFormatDecoder)
         |> TsDecode.andMap (TsDecode.succeed False)
         |> TsDecode.andMap (TsDecode.succeed False)
@@ -207,6 +218,7 @@ v_0_5_0_decoder =
         |> TsDecode.andMap (TsDecode.succeed [])
         |> TsDecode.andMap (TsDecode.succeed FromLocale)
         |> TsDecode.andMap (TsDecode.succeed False)
+        |> TsDecode.andMap (TsDecode.succeed True)
         |> TsDecode.andMap (TsDecode.field "taskUpdateFormat" taskCompletionFormatDecoder)
         |> TsDecode.andMap (TsDecode.succeed False)
         |> TsDecode.andMap (TsDecode.succeed False)
@@ -228,6 +240,15 @@ firstDayOfWeekDecoder =
         , TsDecode.literal (SpecificWeekday Time.Sat) (JE.string "Sat")
         , TsDecode.literal (SpecificWeekday Time.Sun) (JE.string "Sun")
         ]
+
+
+{-| Added without changing the settings version, so is missing from settings that
+were saved before it was introduced.
+-}
+includeIndentedTasksDecoder : TsDecode.Decoder Bool
+includeIndentedTasksDecoder =
+    TsDecode.optionalField "includeIndentedTasks" TsDecode.bool
+        |> TsDecode.map (Maybe.withDefault True)
 
 
 firstDayOfWeekEncoder : TsEncode.Encoder FirstDayOfWeek

@@ -15,6 +15,7 @@ module Form.Settings exposing
     , safeDecoder
     , switchToBoard
     , toggleIgnoreFileNameDate
+    , toggleIncludeIndentedTasks
     , toggleTaskCompletionInLocalTime
     , toggleTaskCompletionShowUtcOffset
     , updateDefaultColumnName
@@ -50,6 +51,7 @@ type alias SettingsForm =
     , firstDayOfWeek : String
     , future : String
     , ignoreFileNameDates : Bool
+    , includeIndentedTasks : Bool
     , otherTags : String
     , taskCompletionFormat : String
     , taskCompletionInLocalTime : Bool
@@ -128,6 +130,7 @@ init settings =
     , firstDayOfWeek = firstDayOfWeek_
     , future = Maybe.withDefault "" defaultColumnNames_.future
     , ignoreFileNameDates = globalSettings_.ignoreFileNameDates
+    , includeIndentedTasks = globalSettings_.includeIndentedTasks
     , otherTags = Maybe.withDefault "" defaultColumnNames_.otherTags
     , taskCompletionFormat = taskCompletionFormat_
     , taskCompletionInLocalTime = globalSettings_.taskCompletionInLocalTime
@@ -145,13 +148,14 @@ init settings =
 
 safeDecoder : SD.Decoder SettingsForm Settings
 safeDecoder =
-    SD.map14 settingsBuilder
+    SD.map15 settingsBuilder
         boardConfigFormsDecoder
         completedDecoder
         filtersDecoder
         firstDayOfWeekDecoder
         futureDecoder
         ignoreFileNameDatesDecoder
+        includeIndentedTasksDecoder
         otherTagsDecoder
         taskCompletionFormatDecoder
         taskCompletionInLocalTimeDecoder
@@ -269,6 +273,11 @@ switchToBoard index form =
 toggleIgnoreFileNameDate : SettingsForm -> SettingsForm
 toggleIgnoreFileNameDate settingsForm =
     { settingsForm | ignoreFileNameDates = not settingsForm.ignoreFileNameDates }
+
+
+toggleIncludeIndentedTasks : SettingsForm -> SettingsForm
+toggleIncludeIndentedTasks settingsForm =
+    { settingsForm | includeIndentedTasks = not settingsForm.includeIndentedTasks }
 
 
 toggleTaskCompletionInLocalTime : SettingsForm -> SettingsForm
@@ -409,6 +418,12 @@ ignoreFileNameDatesDecoder =
         |> SD.lift .ignoreFileNameDates
 
 
+includeIndentedTasksDecoder : SD.Decoder SettingsForm Bool
+includeIndentedTasksDecoder =
+    SD.identity
+        |> SD.lift .includeIndentedTasks
+
+
 otherTagsDecoder : SD.Decoder SettingsForm (Maybe String)
 otherTagsDecoder =
     SD.identity
@@ -424,6 +439,7 @@ settingsBuilder :
     -> GlobalSettings.FirstDayOfWeek
     -> Maybe String
     -> Bool
+    -> Bool
     -> Maybe String
     -> GlobalSettings.TaskCompletionFormat
     -> Bool
@@ -433,7 +449,7 @@ settingsBuilder :
     -> Maybe String
     -> Maybe String
     -> Settings
-settingsBuilder bc com fts fdw fut ifn ots tcf clt cso tod tom und unt =
+settingsBuilder bc com fts fdw fut ifn iit ots tcf clt cso tod tom und unt =
     let
         defaultColumnNames_ : DefaultColumnNames
         defaultColumnNames_ =
@@ -452,6 +468,7 @@ settingsBuilder bc com fts fdw fut ifn ots tcf clt cso tod tom und unt =
             , filters = fts
             , firstDayOfWeek = fdw
             , ignoreFileNameDates = ifn
+            , includeIndentedTasks = iit
             , taskCompletionFormat = tcf
             , taskCompletionInLocalTime = clt
             , taskCompletionShowUtcOffset = cso

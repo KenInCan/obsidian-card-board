@@ -63,10 +63,11 @@ fromList =
     TaskList
 
 
-fromMarkdown : DataviewTaskCompletion -> MarkdownFile -> TaskList
-fromMarkdown dataviewTaskCompletion markdownFile =
+fromMarkdown : Bool -> DataviewTaskCompletion -> MarkdownFile -> TaskList
+fromMarkdown includeIndentedTasks dataviewTaskCompletion markdownFile =
     P.run
         (parser
+            includeIndentedTasks
             dataviewTaskCompletion
             markdownFile.filePath
             markdownFile.fileDate
@@ -156,12 +157,12 @@ containsTask taskId taskList =
         |> List.any (\ti -> TaskItem.id ti == taskId)
 
 
-markdownDiffs : DataviewTaskCompletion -> MarkdownFile -> TaskList -> TaskListDiff
-markdownDiffs dataviewTaskCompletion updatedMarkdown taskList =
+markdownDiffs : Bool -> DataviewTaskCompletion -> MarkdownFile -> TaskList -> TaskListDiff
+markdownDiffs includeIndentedTasks dataviewTaskCompletion updatedMarkdown taskList =
     let
         updatedTasks : Dict String TaskItem
         updatedTasks =
-            fromMarkdown dataviewTaskCompletion updatedMarkdown
+            fromMarkdown includeIndentedTasks dataviewTaskCompletion updatedMarkdown
                 |> topLevelTasks
                 |> List.map (\i -> ( TaskItem.id i ++ ":" ++ TaskItem.originalBlock i, i ))
                 |> Dict.fromList
@@ -222,26 +223,37 @@ topLevelTasks (TaskList taskList) =
 -- PRIVATE
 
 
-parser : DataviewTaskCompletion -> String -> Maybe String -> TagList -> Int -> Parser TaskList
-parser dataviewTaskCompletion filePath fileDate frontMatterTags bodyOffset =
-    P.loop [] (taskItemsHelp dataviewTaskCompletion filePath fileDate frontMatterTags bodyOffset)
+parser : Bool -> DataviewTaskCompletion -> String -> Maybe String -> TagList -> Int -> Parser TaskList
+parser includeIndentedTasks dataviewTaskCompletion filePath fileDate frontMatterTags bodyOffset =
+    let
+        taskItemParser : Parser TaskItem
+        taskItemParser =
+            TaskItem.parser dataviewTaskCompletion filePath fileDate frontMatterTags bodyOffset
+    in
+    P.loop []
+        (taskItemsHelp <|
+            if includeIndentedTasks then
+                atAnyIndent taskItemParser
+
+            else
+                taskItemParser
+        )
         |> P.map (\ts -> TaskList ts)
 
 
-taskItemsHelp : DataviewTaskCompletion -> String -> Maybe String -> TagList -> Int -> List TaskItem -> Parser (P.Step (List TaskItem) (List TaskItem))
-taskItemsHelp dataviewTaskCompletion filePath fileDate frontMatterTags bodyOffset revTaskItems =
+atAnyIndent : Parser TaskItem -> Parser TaskItem
+atAnyIndent taskItemParser =
+    P.succeed identity
+        |. P.chompWhile isSpaceOrTab
+        |= P.getCol
+        |> P.andThen (\column -> P.withIndent column taskItemParser)
+
+
+taskItemsHelp : Parser TaskItem -> List TaskItem -> Parser (P.Step (List TaskItem) (List TaskItem))
+taskItemsHelp taskItemParser revTaskItems =
     P.oneOf
-        [ P.backtrackable
-            (P.succeed identity
-                |. P.chompWhile isSpaceOrTab
-                |= P.getCol
-                |> P.andThen
-                    (\column ->
-                        P.withIndent column
-                            (TaskItem.parser dataviewTaskCompletion filePath fileDate frontMatterTags bodyOffset)
-                    )
-                |> P.map (\taskItem -> P.Loop (taskItem :: revTaskItems))
-            )
+        [ P.backtrackable taskItemParser
+            |> P.map (\taskItem -> P.Loop (taskItem :: revTaskItems))
         , anyLineParser
             |> P.map (\_ -> P.Loop revTaskItems)
         , P.succeed ()

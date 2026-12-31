@@ -14,6 +14,7 @@ import { CardBoardView, VIEW_TYPE_CARD_BOARD } from './view';
 import { CardBoardPluginSettings, CardBoardPluginSettingsPostV11, TaskItem } from './types';
 import { Elm, ElmApp, Flags } from '../src/Worker';
 import { FileFilter } from './fileFilter'
+import { hasIndentedTask, includeIndentedTasks } from './indentedTasks'
 import { getDateFromFile, IPeriodicNoteSettings } from 'obsidian-daily-notes-interface';
 
 export default class CardBoardPlugin extends Plugin {
@@ -54,7 +55,8 @@ export default class CardBoardPlugin extends Plugin {
         taskCompletionTracking:           dataviewSettings  === undefined ? true          : dataviewSettings['taskCompletionTracking'],
         taskCompletionUseEmojiShorthand:  dataviewSettings  === undefined ? false         : dataviewSettings['taskCompletionUseEmojiShorthand'],
         taskCompletionText:               dataviewSettings  === undefined ? "completion"  : dataviewSettings['taskCompletionText']
-      }
+      },
+      includeIndentedTasks: includeIndentedTasks(this.settings)
     };
 
     console.debug("CardBoard: [main] Elm.Worker.init");
@@ -275,10 +277,31 @@ export default class CardBoardPlugin extends Plugin {
   async saveSettings( newSettings: CardBoardPluginSettingsPostV11) {
     await this.backupOldVersion(this.settings?.version, newSettings.version);
 
+    const indentedTasksChanged = includeIndentedTasks(this.settings) != includeIndentedTasks(newSettings);
+
     this.removeCommands();
     this.addCommands();
     this.settings = newSettings;
     await this.saveData(newSettings);
+
+    if (indentedTasksChanged) {
+      await this.reloadIndentedTasks();
+    }
+  }
+
+  // Only files with indented tasks can be affected by the setting, so there is no need to
+  // parse the others again.
+  async reloadIndentedTasks() {
+    this.worker.ports.interopToElm.send({
+      tag: "includeIndentedTasksChanged",
+      data: includeIndentedTasks(this.settings)
+    });
+
+    for (const file of this.app.vault.getMarkdownFiles()) {
+      if (hasIndentedTask(await this.app.vault.cachedRead(file))) {
+        await this.handleFileModified(file);
+      }
+    }
   }
 
   async backupOldVersion(oldVersion: string | null, newVersion: string) {

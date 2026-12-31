@@ -35,6 +35,7 @@ suite =
         , default
         , finishAdding
         , fromFlags
+        , setIncludeIndentedTasks
         , removeTaskItems
         , replaceTaskList
         ]
@@ -125,6 +126,24 @@ fromFlags =
                     |> Session.fromFlags
                     |> Session.dataviewTaskCompletion
                     |> Expect.equal DataviewTaskCompletion.Emoji
+        , test "copies the includeIndentedTasks value from the flags" <|
+            \() ->
+                { exampleFlags | includeIndentedTasks = False }
+                    |> Session.fromFlags
+                    |> Session.includeIndentedTasks
+                    |> Expect.equal False
+        ]
+
+
+setIncludeIndentedTasks : Test
+setIncludeIndentedTasks =
+    describe "setIncludeIndentedTasks"
+        [ test "updates the value" <|
+            \() ->
+                Session.default
+                    |> Session.setIncludeIndentedTasks False
+                    |> Session.includeIndentedTasks
+                    |> Expect.equal False
         ]
 
 
@@ -201,4 +220,5 @@ replaceTaskList =
 exampleFlags : Flags
 exampleFlags =
     { dataviewTaskCompletion = DataviewTaskCompletion.NoCompletion
+    , includeIndentedTasks = True
     }

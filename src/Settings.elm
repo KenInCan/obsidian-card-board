@@ -496,6 +496,7 @@ globalSettingsDefault =
     , filters = []
     , firstDayOfWeek = GlobalSettings.FromLocale
     , ignoreFileNameDates = False
+    , includeIndentedTasks = True
     , taskCompletionFormat = GlobalSettings.ObsidianCardBoard
     , taskCompletionInLocalTime = False
     , taskCompletionShowUtcOffset = False

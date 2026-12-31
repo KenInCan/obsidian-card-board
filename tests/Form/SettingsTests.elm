@@ -30,6 +30,7 @@ suite =
         , moveBoard
         , safeDecoder
         , toggleIgnoreFileNameDate
+        , toggleIncludeIndentedTasks
         , toggleTaskCompletionInLocalTime
         , toggleTaskCompletionShowUtcOffset
         , updateDefaultColumnName
@@ -308,6 +309,13 @@ safeDecoder =
                     |> Result.map .defaultColumnNames
                     |> Result.map (DefaultColumnNames.nameFor "future")
                     |> Expect.equal (Ok "Future")
+        , test "decodes a False includeIndentedTasks" <|
+            \() ->
+                { exampleSettingsForm | includeIndentedTasks = False }
+                    |> SD.run SettingsForm.safeDecoder
+                    |> Result.map Settings.globalSettings
+                    |> Result.map .includeIndentedTasks
+                    |> Expect.equal (Ok False)
         , test "decodes a False ignoreFileNameDates" <|
             \() ->
                 { exampleSettingsForm | ignoreFileNameDates = False }
@@ -540,6 +548,24 @@ toggleIgnoreFileNameDate =
         ]
 
 
+toggleIncludeIndentedTasks : Test
+toggleIncludeIndentedTasks =
+    describe "toggleIncludeIndentedTasks"
+        [ test "toggles the value from True to False" <|
+            \() ->
+                { exampleSettingsForm | includeIndentedTasks = True }
+                    |> SettingsForm.toggleIncludeIndentedTasks
+                    |> .includeIndentedTasks
+                    |> Expect.equal False
+        , test "toggles the value from False to True" <|
+            \() ->
+                { exampleSettingsForm | includeIndentedTasks = False }
+                    |> SettingsForm.toggleIncludeIndentedTasks
+                    |> .includeIndentedTasks
+                    |> Expect.equal True
+        ]
+
+
 toggleTaskCompletionInLocalTime : Test
 toggleTaskCompletionInLocalTime =
     describe "toggleTaskCompletionInLocalTime"
@@ -660,6 +686,7 @@ exampleSettingsForm =
     , firstDayOfWeek = ""
     , future = ""
     , ignoreFileNameDates = False
+    , includeIndentedTasks = True
     , otherTags = ""
     , taskCompletionFormat = ""
     , taskCompletionInLocalTime = False

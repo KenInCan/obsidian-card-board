@@ -143,6 +143,7 @@ type Msg
     | ToggleTaskCompletionInLocalTime
     | ToggleTaskCompletionShowUtcOffset
     | ToggleIgnoreFileNameDate
+    | ToggleIncludeIndentedTasks
     | ToggleShowColumnTags
     | ToggleShowFilteredTags
 
@@ -429,6 +430,15 @@ update msg model =
                     | settingsState =
                         SettingsState.mapGlobalSettings
                             SettingsForm.toggleIgnoreFileNameDate
+                            model.settingsState
+                }
+
+        ToggleIncludeIndentedTasks ->
+            wrap
+                { model
+                    | settingsState =
+                        SettingsState.mapGlobalSettings
+                            SettingsForm.toggleIncludeIndentedTasks
                             model.settingsState
                 }
 
@@ -1029,6 +1039,14 @@ globalSettingsForm dataviewTaskCompletion timeWithZone defaultFirstDayOfWeek mul
             else
                 ""
 
+        includeIndentedTasksStyle : String
+        includeIndentedTasksStyle =
+            if settingsForm.includeIndentedTasks then
+                " is-enabled"
+
+            else
+                ""
+
         proposedSettings : GlobalSettings.TaskCompletionSettings
         proposedSettings =
             settingsForm
@@ -1104,6 +1122,21 @@ globalSettingsForm dataviewTaskCompletion timeWithZone defaultFirstDayOfWeek mul
                 [ Html.div
                     [ class <| "checkbox-container" ++ ignoreFileNameDatesStyle
                     , onClick ToggleIgnoreFileNameDate
+                    ]
+                    []
+                ]
+            ]
+         , Html.div [ class "setting-item" ]
+            [ Html.div [ class "setting-item-info" ]
+                [ Html.div [ class "setting-item-name" ]
+                    [ Html.text "Include tasks nested under list items" ]
+                , Html.div [ class "setting-item-description" ]
+                    [ Html.text "If turned off, tasks indented under plain list items or text will not be shown as cards.  Sub-tasks are not affected." ]
+                ]
+            , Html.div [ class "setting-item-control" ]
+                [ Html.div
+                    [ class <| "checkbox-container" ++ includeIndentedTasksStyle
+                    , onClick ToggleIncludeIndentedTasks
                     ]
                     []
                 ]

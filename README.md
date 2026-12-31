@@ -367,6 +367,7 @@ above the board to the left of the tabs.  You can:
 - Choose whether to use Cardboard, Dataview or Tasks format for marking task completion.
 - Choose whether to use local or UTC time when marking tasks as completed.
 - Choose to not use the date of daily notes files as the due date for tasks.
+- Choose whether tasks that are indented under plain list items (or text) are shown as cards.
 
 The settings for your boards are saved in the
 

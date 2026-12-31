@@ -30,10 +30,13 @@ type ToElm
     | FileDeleted String
     | FileModified MarkdownFile
     | FileRenamed ( String, String )
+    | IncludeIndentedTasksChanged Bool
 
 
 type alias Flags =
-    { dataviewTaskCompletion : DataviewTaskCompletion }
+    { dataviewTaskCompletion : DataviewTaskCompletion
+    , includeIndentedTasks : Bool
+    }
 
 
 interop : { toElm : TsDecode.Decoder ToElm, fromElm : TsEncode.Encoder FromElm, flags : TsDecode.Decoder Flags }
@@ -52,6 +55,7 @@ flags : TsDecode.Decoder Flags
 flags =
     TsDecode.succeed Flags
         |> TsDecode.andMap (TsDecode.field "dataviewTaskCompletion" DataviewTaskCompletion.decoder)
+        |> TsDecode.andMap (TsDecode.field "includeIndentedTasks" TsDecode.bool)
 
 
 toElm : TsDecode.Decoder ToElm
@@ -63,6 +67,7 @@ toElm =
         , DecodeHelpers.toElmVariant "fileDeleted" FileDeleted TsDecode.string
         , DecodeHelpers.toElmVariant "fileModified" FileModified MarkdownFile.decoder
         , DecodeHelpers.toElmVariant "fileRenamed" FileRenamed renamedFileDecoder
+        , DecodeHelpers.toElmVariant "includeIndentedTasksChanged" IncludeIndentedTasksChanged TsDecode.bool
         ]
 
 

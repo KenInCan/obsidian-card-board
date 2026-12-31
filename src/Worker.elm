@@ -69,6 +69,7 @@ type Msg
     = AllMarkdownLoaded
     | ViewInitialized
     | BadInputFromTypeScript
+    | IncludeIndentedTasksChanged Bool
     | VaultFileAdded MarkdownFile
     | VaultFileDeleted String
     | VaultFileModified MarkdownFile
@@ -87,11 +88,21 @@ update msg model =
         BadInputFromTypeScript ->
             ( model, Cmd.none )
 
+        IncludeIndentedTasksChanged newValue ->
+            ( mapSession (Session.setIncludeIndentedTasks newValue) model, Cmd.none )
+
         VaultFileAdded markdownFile ->
             let
+                session : Session
+                session =
+                    toSession model
+
                 newTasks : TaskList
                 newTasks =
-                    TaskList.fromMarkdown (Session.dataviewTaskCompletion <| toSession model) markdownFile
+                    TaskList.fromMarkdown
+                        (Session.includeIndentedTasks session)
+                        (Session.dataviewTaskCompletion session)
+                        markdownFile
             in
             ( mapSession (Session.addTaskList newTasks) model
             , InteropPorts.tasksAdded newTasks
@@ -122,6 +133,7 @@ update msg model =
                 taskListDiff : TaskListDiff
                 taskListDiff =
                     TaskList.markdownDiffs
+                        (Session.includeIndentedTasks session)
                         (Session.dataviewTaskCompletion session)
                         markdownFile
                         (Session.taskList session)
@@ -183,6 +195,9 @@ subscriptions _ =
 
                                 InteropDefinitions.FileRenamed oldAndNewPath ->
                                     VaultFileRenamed oldAndNewPath
+
+                                InteropDefinitions.IncludeIndentedTasksChanged newValue ->
+                                    IncludeIndentedTasksChanged newValue
 
                         Err _ ->
                             BadInputFromTypeScript

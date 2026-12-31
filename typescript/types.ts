@@ -129,6 +129,7 @@ export type CardBoardPluginSettingsPostV11 = {
       filters : Filter[];
       firstDayOfWeek : "FromLocale" | "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
       ignoreFileNameDates : boolean;
+      includeIndentedTasks? : boolean;
       taskCompletionFormat : "NoCompletion" | "ObsidianCardBoard" | "ObsidianDataview" | "ObsidianTasks";
       taskCompletionInLocalTime : boolean;
       taskCompletionShowUtcOffset : boolean;

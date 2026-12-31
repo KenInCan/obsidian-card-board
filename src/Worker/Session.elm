@@ -5,8 +5,10 @@ module Worker.Session exposing
     , default
     , finishAdding
     , fromFlags
+    , includeIndentedTasks
     , removeTaskItems
     , replaceTaskList
+    , setIncludeIndentedTasks
     , taskList
     )
 
@@ -27,6 +29,7 @@ type Session
 
 type alias Model =
     { dataviewTaskCompletion : DataviewTaskCompletion
+    , includeIndentedTasks : Bool
     , taskList : State TaskList
     }
 
@@ -39,6 +42,7 @@ default : Session
 default =
     Session
         { dataviewTaskCompletion = DataviewTaskCompletion.default
+        , includeIndentedTasks = True
         , taskList = State.Waiting
         }
 
@@ -47,6 +51,7 @@ fromFlags : InteropDefinitions.Flags -> Session
 fromFlags flags =
     Session
         { dataviewTaskCompletion = flags.dataviewTaskCompletion
+        , includeIndentedTasks = flags.includeIndentedTasks
         , taskList = State.Waiting
         }
 
@@ -60,6 +65,11 @@ dataviewTaskCompletion (Session model) =
     model.dataviewTaskCompletion
 
 
+includeIndentedTasks : Session -> Bool
+includeIndentedTasks (Session model) =
+    model.includeIndentedTasks
+
+
 taskList : Session -> TaskList
 taskList (Session model) =
     case model.taskList of
@@ -71,6 +81,15 @@ taskList (Session model) =
 
         State.Loaded currentList ->
             currentList
+
+
+
+-- TRANSFORM
+
+
+setIncludeIndentedTasks : Bool -> Session -> Session
+setIncludeIndentedTasks newValue (Session model) =
+    Session { model | includeIndentedTasks = newValue }
 
 
 

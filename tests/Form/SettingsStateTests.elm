@@ -1041,6 +1041,7 @@ exampleSettingsForm =
     , firstDayOfWeek = ""
     , future = ""
     , ignoreFileNameDates = False
+    , includeIndentedTasks = True
     , otherTags = ""
     , taskCompletionFormat = ""
     , taskCompletionInLocalTime = False

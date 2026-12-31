@@ -374,6 +374,7 @@ exampleGlobalSettings =
     , filters = []
     , firstDayOfWeek = GlobalSettings.FromLocale
     , ignoreFileNameDates = False
+    , includeIndentedTasks = True
     , taskCompletionFormat = GlobalSettings.NoCompletion
     , taskCompletionInLocalTime = False
     , taskCompletionShowUtcOffset = False

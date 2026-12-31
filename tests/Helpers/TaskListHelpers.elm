@@ -32,7 +32,7 @@ exampleTagBoardTaskList =
 parsedTasks : ( String, Maybe String, String ) -> TaskList
 parsedTasks ( p, d, ts ) =
     basicMarkdown p d ts
-        |> TaskList.fromMarkdown DataviewTaskCompletion.NoCompletion
+        |> TaskList.fromMarkdown True DataviewTaskCompletion.NoCompletion
 
 
 taskListFromFile : String -> TaskList

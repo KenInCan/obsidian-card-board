@@ -14,6 +14,7 @@ suite =
     concat
         [ default
         , encodeDecode
+        , includeIndentedTasks
         , taskCompletionSettings
         ]
 
@@ -29,6 +30,7 @@ default =
                         , filters = []
                         , firstDayOfWeek = GlobalSettings.FromLocale
                         , ignoreFileNameDates = False
+                        , includeIndentedTasks = True
                         , taskCompletionFormat = GlobalSettings.ObsidianCardBoard
                         , taskCompletionInLocalTime = True
                         , taskCompletionShowUtcOffset = True
@@ -53,6 +55,7 @@ encodeDecode =
                 , filters = []
                 , firstDayOfWeek = GlobalSettings.SpecificWeekday Time.Wed
                 , ignoreFileNameDates = True
+                , includeIndentedTasks = True
                 , taskCompletionFormat = GlobalSettings.ObsidianCardBoard
                 , taskCompletionInLocalTime = False
                 , taskCompletionShowUtcOffset = False
@@ -75,11 +78,35 @@ encodeDecode =
                             , filters = []
                             , firstDayOfWeek = GlobalSettings.SpecificWeekday Time.Wed
                             , ignoreFileNameDates = True
+                            , includeIndentedTasks = True
                             , taskCompletionFormat = GlobalSettings.ObsidianCardBoard
                             , taskCompletionInLocalTime = False
                             , taskCompletionShowUtcOffset = False
                             }
                         )
+        ]
+
+
+includeIndentedTasks : Test
+includeIndentedTasks =
+    let
+        decode : String -> Result String Bool
+        decode field =
+            ("""{"defaultColumnNames":{"today":"","tomorrow":"","future":"","undated":"","otherTags":"","untagged":"","completed":""},"filters":[],"firstDayOfWeek":"FromLocale","ignoreFileNameDates":false,""" ++ field ++ """"taskCompletionFormat":"ObsidianCardBoard","taskCompletionInLocalTime":true,"taskCompletionShowUtcOffset":true}""")
+                |> DecodeHelpers.runDecoder GlobalSettings.v_0_13_0_decoder
+                |> .decoded
+                |> Result.map .includeIndentedTasks
+                |> Result.mapError (always "failed")
+    in
+    describe "includeIndentedTasks"
+        [ test "is True for settings saved before it was added" <|
+            \() ->
+                decode ""
+                    |> Expect.equal (Ok True)
+        , test "decodes False" <|
+            \() ->
+                decode "\"includeIndentedTasks\":false,"
+                    |> Expect.equal (Ok False)
         ]
 
 
@@ -92,6 +119,7 @@ taskCompletionSettings =
                 , filters = []
                 , firstDayOfWeek = GlobalSettings.FromLocale
                 , ignoreFileNameDates = False
+                , includeIndentedTasks = True
                 , taskCompletionFormat = GlobalSettings.ObsidianDataview
                 , taskCompletionInLocalTime = True
                 , taskCompletionShowUtcOffset = False
